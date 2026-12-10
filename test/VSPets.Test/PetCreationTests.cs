@@ -155,6 +155,82 @@ public class PetCreationTests
     }
 
     [TestMethod]
+    public void TransitionTuning_CatVsBear_HasDistinctProfiles()
+    {
+        var cat = new Cat();
+        var bear = new Bear();
+
+        Assert.IsLessThan(bear.TransitionDurationSeconds, cat.TransitionDurationSeconds,
+            "Cat transitions should be quicker than bear transitions.");
+        Assert.IsGreaterThan(bear.TransitionIntensity, cat.TransitionIntensity,
+            "Cat transitions should be more pronounced than bear transitions.");
+    }
+
+    [TestMethod]
+    public void TransitionTuning_FoxVsDog_HasDistinctProfiles()
+    {
+        var fox = new Fox();
+        var dog = new Dog();
+
+        Assert.IsLessThan(dog.TransitionDurationSeconds, fox.TransitionDurationSeconds,
+            "Fox transitions should be quicker than dog transitions.");
+        Assert.IsGreaterThan(dog.TransitionIntensity, fox.TransitionIntensity,
+            "Fox transitions should be slightly more pronounced than dog transitions.");
+    }
+
+    [TestMethod]
+    public void TransitionTuning_TurtleBunnyBird_AreDistinct()
+    {
+        var turtle = new Turtle();
+        var bunny = new Bunny();
+        var bird = new Bird();
+
+        Assert.IsGreaterThan(bunny.TransitionDurationSeconds, turtle.TransitionDurationSeconds,
+            "Turtle transitions should be slower than bunny transitions.");
+        Assert.IsGreaterThan(turtle.TransitionIntensity, bunny.TransitionIntensity,
+            "Bunny transitions should be stronger than turtle transitions.");
+
+        Assert.IsGreaterThan(bunny.TransitionIntensity, bird.TransitionIntensity,
+            "Bird transitions should be strongest among the quick small pets.");
+        Assert.IsLessThan(bunny.TransitionDurationSeconds, bird.TransitionDurationSeconds,
+            "Bird transitions should be quicker than bunny transitions.");
+    }
+
+    [TestMethod]
+    public void TransitionTuning_RemainingSpecies_HaveIntentionalProfiles()
+    {
+        var tRex = new TRex();
+        var tiger = new Tiger();
+        var fish = new Fish();
+        var axolotl = new Axolotl();
+        var rubberDuck = new RubberDuck();
+        var clippy = new Clippy();
+        var dog = new Dog();
+
+        Assert.IsLessThan(tiger.TransitionDurationSeconds, tRex.TransitionDurationSeconds,
+            "T-Rex transitions should be quicker than tiger transitions.");
+        Assert.IsGreaterThan(tiger.TransitionIntensity, tRex.TransitionIntensity,
+            "T-Rex transitions should be stronger than tiger transitions.");
+
+        Assert.IsLessThan(rubberDuck.TransitionDurationSeconds, tiger.TransitionDurationSeconds,
+            "Tiger transitions should be quicker than rubber duck transitions.");
+        Assert.IsGreaterThan(rubberDuck.TransitionIntensity, tiger.TransitionIntensity,
+            "Tiger transitions should be stronger than rubber duck transitions.");
+
+        Assert.IsGreaterThan(rubberDuck.TransitionIntensity, clippy.TransitionIntensity,
+            "Clippy transitions should be more pronounced than rubber duck transitions.");
+
+        Assert.IsGreaterThan(dog.TransitionDurationSeconds, fish.TransitionDurationSeconds,
+            "Fish transitions should be slower than dog transitions.");
+        Assert.IsGreaterThan(dog.TransitionDurationSeconds, axolotl.TransitionDurationSeconds,
+            "Axolotl transitions should be slower than dog transitions.");
+        Assert.IsGreaterThan(fish.TransitionIntensity, dog.TransitionIntensity,
+            "Fish transitions should be softer than dog transitions.");
+        Assert.IsGreaterThan(axolotl.TransitionIntensity, dog.TransitionIntensity,
+            "Axolotl transitions should be softer than dog transitions.");
+    }
+
+    [TestMethod]
     public void PetData_PropertiesRoundTrip()
     {
         var data = new PetData

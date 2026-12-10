@@ -23,6 +23,7 @@ namespace VSPets.Controls
         private BasePet _basePet; // For accessing breathing/behavior
         private readonly DispatcherTimer _speechTimer;
         private readonly ScaleTransform _breathingTransform;
+        private readonly ScaleTransform _transitionTransform;
         private readonly ScaleTransform _flipTransform;
         private readonly Effect _defaultSpeechBubbleEffect;
         private bool _isDisposed;
@@ -83,15 +84,12 @@ namespace VSPets.Controls
             MenuRemove.Icon = ThemedContextMenuHelper.CreateMenuIcon(KnownMonikers.Cancel);
             MenuSettings.Icon = ThemedContextMenuHelper.CreateMenuIcon(KnownMonikers.Settings);
 
-            // Set up transforms - flip for direction, breathing for idle animation
+            // Set up transforms - flip for direction, transition easing, and idle breathing
             _flipTransform = new ScaleTransform(1.0, 1.0);
+            _transitionTransform = new ScaleTransform(1.0, 1.0);
             _breathingTransform = new ScaleTransform(1.0, 1.0);
 
-            var transformGroup = new TransformGroup();
-            transformGroup.Children.Add(_flipTransform);
-            transformGroup.Children.Add(_breathingTransform);
-
-            PetSprite.RenderTransform = transformGroup;
+            ApplyStandardTransforms();
             PetSprite.RenderTransformOrigin = new Point(0.5, 0.5); // Scale from center for proper flipping
 
             // Set up event handlers
@@ -132,6 +130,53 @@ namespace VSPets.Controls
             var scale = _basePet.BreathingScale;
             _breathingTransform.ScaleX = scale;
             _breathingTransform.ScaleY = scale;
+
+            UpdateTransitionScale();
+        }
+
+        private void ApplyStandardTransforms()
+        {
+            var transformGroup = new TransformGroup();
+            transformGroup.Children.Add(_flipTransform);
+            transformGroup.Children.Add(_transitionTransform);
+            transformGroup.Children.Add(_breathingTransform);
+            PetSprite.RenderTransform = transformGroup;
+        }
+
+        private void UpdateTransitionScale()
+        {
+            if (_basePet == null)
+            {
+                _transitionTransform.ScaleX = 1.0;
+                _transitionTransform.ScaleY = 1.0;
+                return;
+            }
+
+            var blend = Math.Max(0.0, Math.Min(1.0, _basePet.StateTransitionBlend));
+            var influence = (1.0 - blend) * Math.Max(0.2, _basePet.TransitionIntensity);
+            if (influence <= 0)
+            {
+                _transitionTransform.ScaleX = 1.0;
+                _transitionTransform.ScaleY = 1.0;
+                return;
+            }
+
+            var state = _basePet.CurrentState;
+            if (state == PetState.Running)
+            {
+                _transitionTransform.ScaleX = 1.0 + (0.06 * influence);
+                _transitionTransform.ScaleY = 1.0 - (0.06 * influence);
+            }
+            else if (state == PetState.Idle)
+            {
+                _transitionTransform.ScaleX = 1.0 - (0.03 * influence);
+                _transitionTransform.ScaleY = 1.0 + (0.03 * influence);
+            }
+            else
+            {
+                _transitionTransform.ScaleX = 1.0 + (0.02 * influence);
+                _transitionTransform.ScaleY = 1.0 - (0.02 * influence);
+            }
         }
 
         private void RunOnMainThread(Action action)
@@ -236,17 +281,14 @@ namespace VSPets.Controls
             var translateTransform = new TranslateTransform();
             PetSprite.RenderTransform = new TransformGroup
             {
-                Children = { _breathingTransform, translateTransform }
+                Children = { _flipTransform, _transitionTransform, _breathingTransform, translateTransform }
             };
 
             // Use animation Completed event instead of DispatcherTimer
             animation.Completed += (s, e) =>
             {
                 // Restore the standard transform group
-                var transformGroup = new TransformGroup();
-                transformGroup.Children.Add(_flipTransform);
-                transformGroup.Children.Add(_breathingTransform);
-                PetSprite.RenderTransform = transformGroup;
+                ApplyStandardTransforms();
             };
 
             translateTransform.BeginAnimation(TranslateTransform.XProperty, animation);
@@ -282,17 +324,14 @@ namespace VSPets.Controls
             var rotateTransform = new RotateTransform();
             PetSprite.RenderTransform = new TransformGroup
             {
-                Children = { _flipTransform, _breathingTransform, rotateTransform }
+                Children = { _flipTransform, _transitionTransform, _breathingTransform, rotateTransform }
             };
 
             // Use animation Completed event instead of DispatcherTimer
             animation.Completed += (s, e) =>
             {
-                // Restore the standard transform group with flip and breathing
-                var transformGroup = new TransformGroup();
-                transformGroup.Children.Add(_flipTransform);
-                transformGroup.Children.Add(_breathingTransform);
-                PetSprite.RenderTransform = transformGroup;
+                // Restore the standard transform group with flip, transition easing, and breathing
+                ApplyStandardTransforms();
             };
 
             rotateTransform.BeginAnimation(RotateTransform.AngleProperty, animation);
@@ -386,6 +425,7 @@ namespace VSPets.Controls
 
             // Update size
             SetSize(_pet.Size);
+            UpdateTransitionScale();
         }
 
         private void UpdateSprite()

@@ -27,6 +27,10 @@ namespace VSPets.Pets
         /// </summary>
         public override PetSpeed NaturalSpeed => PetSpeed.Active;
 
+        public override double TransitionDurationSeconds => 0.12;
+
+        public override double TransitionIntensity => 1.2;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -80,6 +84,10 @@ namespace VSPets.Pets
         public override string HelloMessage => "It looks like you're writing code. Would you like help? 📎";
 
         public override string Emoji => "📎";
+
+        public override double TransitionDurationSeconds => 0.17;
+
+        public override double TransitionIntensity => 1.05;
 
         public override PetColor[] GetPossibleColors()
         {
@@ -156,6 +164,10 @@ namespace VSPets.Pets
         /// </summary>
         public override PetSpeed NaturalSpeed => PetSpeed.Slow;
 
+        public override double TransitionDurationSeconds => 0.20;
+
+        public override double TransitionIntensity => 0.8;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -223,6 +235,10 @@ namespace VSPets.Pets
         /// </summary>
         public override bool FacesLeftByDefault => false;
 
+        public override double TransitionDurationSeconds => 0.30;
+
+        public override double TransitionIntensity => 0.55;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -276,6 +292,10 @@ namespace VSPets.Pets
         /// </summary>
         public override bool FacesLeftByDefault => false;
 
+        public override double TransitionDurationSeconds => 0.13;
+
+        public override double TransitionIntensity => 1.25;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -327,6 +347,10 @@ namespace VSPets.Pets
         /// </summary>
         public override PetSpeed NaturalSpeed => PetSpeed.Normal;
 
+        public override double TransitionDurationSeconds => 0.18;
+
+        public override double TransitionIntensity => 0.9;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -373,6 +397,10 @@ namespace VSPets.Pets
         /// Wolves are fast pack hunters.
         /// </summary>
         public override PetSpeed NaturalSpeed => PetSpeed.Active;
+
+        public override double TransitionDurationSeconds => 0.15;
+
+        public override double TransitionIntensity => 1.1;
 
         /// <summary>
         /// Wolf sprite faces left by default.
@@ -431,6 +459,10 @@ namespace VSPets.Pets
         /// T-Rex faces right by default in our sprite.
         /// </summary>
         public override bool FacesLeftByDefault => false;
+
+        public override double TransitionDurationSeconds => 0.10;
+
+        public override double TransitionIntensity => 1.35;
 
         public override PetColor[] GetPossibleColors()
         {

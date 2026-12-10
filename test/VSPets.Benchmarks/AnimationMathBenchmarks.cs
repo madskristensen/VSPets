@@ -202,3 +202,45 @@ public class CacheEvictionBenchmarks
         }
     }
 }
+
+/// <summary>
+/// Benchmarks overhead of frame-metric aggregation introduced in PetManager.
+/// </summary>
+[MemoryDiagnoser]
+[CPUUsageDiagnoser]
+public class FrameMetricsBenchmarks
+{
+    private readonly object _lock = new();
+    private long _frameCount;
+    private double _totalMs;
+    private double _maxMs;
+    private double _totalDeltaMs;
+    private int _lastPetCount;
+
+    [Benchmark(Baseline = true, Description = "Frame metrics update (locked)")]
+    public void RecordFrameMetrics()
+    {
+        const double frameMs = 1.8;
+        const double deltaSeconds = 0.033;
+        const int petCount = 8;
+
+        lock (_lock)
+        {
+            _frameCount++;
+            _totalMs += frameMs;
+            _maxMs = Math.Max(_maxMs, frameMs);
+            _totalDeltaMs += deltaSeconds * 1000.0;
+            _lastPetCount = petCount;
+        }
+    }
+
+    [Benchmark(Description = "Frame metrics snapshot (locked)")]
+    public (long FrameCount, double AvgMs, double MaxMs, int LastPetCount) GetSnapshot()
+    {
+        lock (_lock)
+        {
+            var averageMs = _frameCount > 0 ? _totalMs / _frameCount : 0;
+            return (_frameCount, averageMs, _maxMs, _lastPetCount);
+        }
+    }
+}

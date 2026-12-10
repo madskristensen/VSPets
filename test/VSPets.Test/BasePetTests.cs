@@ -186,6 +186,43 @@ public class BasePetTests
     }
 
     [TestMethod]
+    public void SetState_MotionToMotion_PreservesAnimationPhase()
+    {
+        Cat pet = CreateCat();
+        pet.SetState(PetState.Walking);
+
+        // Advance animation to a non-zero frame before transitioning.
+        pet.UpdateAnimation(0.4);
+        Assert.AreNotEqual(0, pet.CurrentFrame, "Walking animation should advance before transition.");
+
+        pet.SetState(PetState.Running);
+
+        Assert.AreNotEqual(0, pet.CurrentFrame,
+            "Motion-to-motion transition should preserve animation phase to avoid popping.");
+    }
+
+    [TestMethod]
+    public void SetState_IdleWalkRun_UsesTransitionBlendWindow()
+    {
+        Cat pet = CreateCat();
+        pet.SetState(PetState.Walking);
+        pet.SetState(PetState.Running);
+
+        Assert.AreEqual(0.0, pet.StateTransitionBlend, 0.001,
+            "Transition blend should start at 0 for locomotion transitions.");
+
+        pet.Update(0.09, 500.0);
+        Assert.IsGreaterThan(0.0, pet.StateTransitionBlend,
+            "Transition blend should advance during updates.");
+        Assert.IsLessThan(1.0, pet.StateTransitionBlend,
+            "Transition blend should not complete immediately.");
+
+        pet.Update(0.3, 500.0);
+        Assert.AreEqual(1.0, pet.StateTransitionBlend, 0.001,
+            "Transition blend should complete after the transition window.");
+    }
+
+    [TestMethod]
     public void Update_IdleState_DoesNotMovePosition()
     {
         Cat pet = CreateCat();

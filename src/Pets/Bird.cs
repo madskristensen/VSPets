@@ -27,6 +27,10 @@ namespace VSPets.Pets
         /// </summary>
         public override PetSpeed NaturalSpeed => PetSpeed.Active;
 
+        public override double TransitionDurationSeconds => 0.11;
+
+        public override double TransitionIntensity => 1.3;
+
         public override PetColor[] GetPossibleColors()
         {
             return

@@ -32,6 +32,10 @@ namespace VSPets.Pets
         private int _frameCount;
         private double _frameDuration;
 
+        // Transition smoothing for visual easing between locomotion states
+        private bool _isStateTransitionActive;
+        private double _stateTransitionTimer;
+
         // Edge exit/re-entry state
         private bool _hasExitedScreen;
 
@@ -73,6 +77,16 @@ namespace VSPets.Pets
         /// Override in derived classes to give each animal its own default speed.
         /// </summary>
         public virtual PetSpeed NaturalSpeed => PetSpeed.Normal;
+
+        /// <summary>
+        /// Duration in seconds for locomotion state transition smoothing.
+        /// </summary>
+        public virtual double TransitionDurationSeconds => 0.18;
+
+        /// <summary>
+        /// Visual transition intensity multiplier for locomotion state changes.
+        /// </summary>
+        public virtual double TransitionIntensity => 1.0;
 
         public PetState CurrentState => _currentState;
 
@@ -153,6 +167,11 @@ namespace VSPets.Pets
         public int CurrentFrame => _currentFrame;
 
         /// <summary>
+        /// Normalized transition blend value (0..1) for locomotion state changes.
+        /// </summary>
+        public double StateTransitionBlend { get; private set; } = 1.0;
+
+        /// <summary>
         /// Whether the pet is currently being dragged by the user.
         /// </summary>
         public bool IsDragging => _isDragging;
@@ -217,6 +236,7 @@ namespace VSPets.Pets
 
             // Update frame-based animation (leg movement)
             UpdateFrameAnimation(deltaTime);
+            UpdateStateTransition(deltaTime);
 
             // Update breathing animation (subtle scale pulsing)
             UpdateIdleAnimation(deltaTime);
@@ -291,6 +311,27 @@ namespace VSPets.Pets
             else
             {
                 BreathingScale = 1.0;
+            }
+        }
+
+        private void UpdateStateTransition(double deltaTime)
+        {
+            if (!_isStateTransitionActive)
+            {
+                StateTransitionBlend = 1.0;
+                return;
+            }
+
+            _stateTransitionTimer += deltaTime;
+            var transitionDuration = Math.Max(0.01, TransitionDurationSeconds);
+            var progress = Math.Min(1.0, _stateTransitionTimer / transitionDuration);
+            // Smoothstep for eased-in/out blend progression.
+            StateTransitionBlend = progress * progress * (3 - 2 * progress);
+
+            if (progress >= 1.0)
+            {
+                _isStateTransitionActive = false;
+                StateTransitionBlend = 1.0;
             }
         }
 
@@ -624,12 +665,42 @@ namespace VSPets.Pets
             return _currentState; // Stay in same state
         }
 
+        private static bool IsMotionState(PetState state)
+        {
+            return state is PetState.Walking or PetState.Running or PetState.Exiting or PetState.Entering or PetState.Chasing;
+        }
+
+        private static bool IsBlendState(PetState state)
+        {
+            return state is PetState.Idle or PetState.Walking or PetState.Running;
+        }
+
+        private static bool ShouldSmoothTransition(PetState oldState, PetState newState)
+        {
+            return oldState != newState && IsBlendState(oldState) && IsBlendState(newState);
+        }
+
         public void SetState(PetState state)
         {
             PetState oldState = _currentState;
+            var previousFrame = _currentFrame;
+            var previousFrameCount = _frameCount;
             _currentState = state;
             _stateTimer = 0;
             _stateDuration = GetStateDuration(state);
+
+            if (ShouldSmoothTransition(oldState, state))
+            {
+                _isStateTransitionActive = true;
+                _stateTransitionTimer = 0;
+                StateTransitionBlend = 0;
+            }
+            else
+            {
+                _isStateTransitionActive = false;
+                _stateTransitionTimer = 0;
+                StateTransitionBlend = 1.0;
+            }
 
             // Initialize frame animation for this state
             ProceduralSpriteRenderer renderer = Animation.ProceduralSpriteRenderer.Instance;
@@ -637,6 +708,14 @@ namespace VSPets.Pets
             _frameTimer = 0;
             _frameCount = renderer.GetFrameCount(state);
             _frameDuration = renderer.GetFrameDuration(state);
+
+            if (oldState != state && IsMotionState(oldState) && IsMotionState(state) && previousFrameCount > 1 && _frameCount > 1)
+            {
+                // Preserve normalized phase when transitioning between locomotion states
+                // to avoid visible animation popping (frame 0 reset).
+                var previousPhase = (double)previousFrame / previousFrameCount;
+                _currentFrame = Math.Min(_frameCount - 1, (int)Math.Round(previousPhase * (_frameCount - 1)));
+            }
 
             if (oldState != state)
             {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -56,6 +57,12 @@ namespace VSPets.Services
             public PetDirection Direction;
         }
 
+        private struct RenderStateUpdate
+        {
+            public Guid PetId;
+            public PetRenderState RenderState;
+        }
+
         private static readonly TimeSpan _normalTickInterval = TimeSpan.FromMilliseconds(33);
         private static readonly TimeSpan _reducedTickInterval = TimeSpan.FromMilliseconds(50);
         private static readonly TimeSpan _minimalTickInterval = TimeSpan.FromMilliseconds(66);
@@ -82,6 +89,15 @@ namespace VSPets.Services
         private bool _isDisposed;
         private bool _isHidden;
         private List<PetData> _hiddenPetsData;
+        private readonly List<RenderStateUpdate> _renderStateUpdateBuffer = [];
+
+        private readonly object _performanceMetricsLock = new();
+        private static readonly double _stopwatchTickToMilliseconds = 1000.0 / Stopwatch.Frequency;
+        private long _recordedFrameCount;
+        private double _recordedFrameTotalMilliseconds;
+        private double _recordedFrameMaxMilliseconds;
+        private double _recordedSimulationDeltaTotalMilliseconds;
+        private int _lastRecordedPetCount;
 
         /// <summary>
         /// Gets the singleton instance of the pet manager.
@@ -140,6 +156,51 @@ namespace VSPets.Services
         public bool IsReducedPerformanceMode => _updateQualityLevel != UpdateQualityLevel.Normal;
 
         public bool IsMinimalPerformanceMode => _updateQualityLevel == UpdateQualityLevel.Minimal;
+
+        public PetManagerPerformanceSnapshot GetPerformanceSnapshot()
+        {
+            lock (_performanceMetricsLock)
+            {
+                var averageFrameMilliseconds = _recordedFrameCount > 0
+                    ? _recordedFrameTotalMilliseconds / _recordedFrameCount
+                    : 0;
+                var averageSimulationDeltaMilliseconds = _recordedFrameCount > 0
+                    ? _recordedSimulationDeltaTotalMilliseconds / _recordedFrameCount
+                    : 0;
+
+                return new PetManagerPerformanceSnapshot(
+                    _recordedFrameCount,
+                    averageFrameMilliseconds,
+                    _recordedFrameMaxMilliseconds,
+                    averageSimulationDeltaMilliseconds,
+                    _lastRecordedPetCount,
+                    _updateQualityLevel.ToString());
+            }
+        }
+
+        public void ResetPerformanceMetrics()
+        {
+            lock (_performanceMetricsLock)
+            {
+                _recordedFrameCount = 0;
+                _recordedFrameTotalMilliseconds = 0;
+                _recordedFrameMaxMilliseconds = 0;
+                _recordedSimulationDeltaTotalMilliseconds = 0;
+                _lastRecordedPetCount = 0;
+            }
+        }
+
+        private void RecordFrameMetrics(double frameDurationMilliseconds, double simulationDeltaSeconds, int petCount)
+        {
+            lock (_performanceMetricsLock)
+            {
+                _recordedFrameCount++;
+                _recordedFrameTotalMilliseconds += frameDurationMilliseconds;
+                _recordedFrameMaxMilliseconds = Math.Max(_recordedFrameMaxMilliseconds, frameDurationMilliseconds);
+                _recordedSimulationDeltaTotalMilliseconds += simulationDeltaSeconds * 1000.0;
+                _lastRecordedPetCount = petCount;
+            }
+        }
 
         private PetManager()
         {
@@ -474,6 +535,8 @@ namespace VSPets.Services
                 return;
             }
 
+            var frameStartTicks = Stopwatch.GetTimestamp();
+
             // Calculate actual elapsed time and clamp to prevent teleporting during CPU spikes
             var now = DateTime.Now;
             var actualDelta = (now - _lastUpdateTime).TotalSeconds;
@@ -505,76 +568,66 @@ namespace VSPets.Services
 
             var shouldUpdateBreathing = ShouldRunBreathingUpdate(deltaTime);
 
-            foreach (IPet pet in petsToUpdate)
+            _petLock.EnterReadLock();
+            try
             {
-                try
+                _renderStateUpdateBuffer.Clear();
+
+                foreach (IPet pet in petsToUpdate)
                 {
-                    // Handle chasing behavior - only the assigned chaser should chase the ball
-                    if (pet is BasePet basePet && basePet.State == PetState.Chasing && _activeBall != null && _activeBall.ChasingPetId == basePet.Id)
-                    {
-                        UpdateChasingPet(basePet, deltaTime);
-                    }
-                    else if (pet is BasePet bp && bp.State == PetState.Chasing && (_activeBall == null || _activeBall.ChasingPetId != bp.Id))
-                    {
-                        // Pet was chasing but is no longer the assigned chaser (new ball thrown or ball gone)
-                        bp.ForceState(PetState.Idle);
-                    }
-                    else
-                    {
-                        pet.Update(deltaTime, canvasWidth);
-                    }
-
-                    // Update control position and breathing animation
-                    PetControl control;
-                    PetRenderState renderState;
-                    bool hasControl;
-
-                    _petLock.EnterReadLock();
                     try
                     {
-                        hasControl = _petControls.TryGetValue(pet.Id, out control);
-                        if (hasControl)
+                        // Handle chasing behavior - only the assigned chaser should chase the ball
+                        if (pet is BasePet basePet && basePet.State == PetState.Chasing && _activeBall != null && _activeBall.ChasingPetId == basePet.Id)
                         {
-                            _petRenderStates.TryGetValue(pet.Id, out renderState);
+                            UpdateChasingPet(basePet, deltaTime);
+                        }
+                        else if (pet is BasePet bp && bp.State == PetState.Chasing && (_activeBall == null || _activeBall.ChasingPetId != bp.Id))
+                        {
+                            // Pet was chasing but is no longer the assigned chaser (new ball thrown or ball gone)
+                            bp.ForceState(PetState.Idle);
                         }
                         else
                         {
-                            renderState = default;
+                            pet.Update(deltaTime, canvasWidth);
                         }
-                    }
-                    finally
-                    {
-                        _petLock.ExitReadLock();
-                    }
 
-                    if (hasControl)
-                    {
+                        if (!_petControls.TryGetValue(pet.Id, out PetControl control))
+                        {
+                            continue;
+                        }
+
+                        _petRenderStates.TryGetValue(pet.Id, out PetRenderState renderState);
+                        var renderStateChanged = false;
+
                         if (double.IsNaN(renderState.X) || Math.Abs(renderState.X - pet.X) > _renderPositionEpsilon)
                         {
                             Canvas.SetLeft(control, pet.X);
                             renderState.X = pet.X;
+                            renderStateChanged = true;
                         }
 
                         if (double.IsNaN(renderState.Y) || Math.Abs(renderState.Y - pet.Y) > _renderPositionEpsilon)
                         {
                             Canvas.SetBottom(control, pet.Y);
                             renderState.Y = pet.Y;
+                            renderStateChanged = true;
                         }
 
                         if (renderState.Direction != pet.Direction)
                         {
                             control.SetDirection(pet.Direction);
                             renderState.Direction = pet.Direction;
+                            renderStateChanged = true;
                         }
 
-                        _petLock.EnterWriteLock();
-                        try
+                        if (renderStateChanged)
                         {
-                            _petRenderStates[pet.Id] = renderState;
-                        }
-                        finally
-                        {
-                            _petLock.ExitWriteLock();
+                            _renderStateUpdateBuffer.Add(new RenderStateUpdate
+                            {
+                                PetId = pet.Id,
+                                RenderState = renderState
+                            });
                         }
 
                         if (shouldUpdateBreathing)
@@ -582,10 +635,30 @@ namespace VSPets.Services
                             control.UpdateBreathing(); // Drive breathing animation from central timer
                         }
                     }
+                    catch (Exception ex)
+                    {
+                        ex.Log();
+                    }
                 }
-                catch (Exception ex)
+            }
+            finally
+            {
+                _petLock.ExitReadLock();
+            }
+
+            if (_renderStateUpdateBuffer.Count > 0)
+            {
+                _petLock.EnterWriteLock();
+                try
                 {
-                    ex.Log();
+                    foreach (RenderStateUpdate update in _renderStateUpdateBuffer)
+                    {
+                        _petRenderStates[update.PetId] = update.RenderState;
+                    }
+                }
+                finally
+                {
+                    _petLock.ExitWriteLock();
                 }
             }
 
@@ -600,6 +673,9 @@ namespace VSPets.Services
                 // Random ball throw (rare)
                 CheckRandomBallThrow(petsToUpdate, randomThrowElapsed);
             }
+
+            var frameDurationMilliseconds = (Stopwatch.GetTimestamp() - frameStartTicks) * _stopwatchTickToMilliseconds;
+            RecordFrameMetrics(frameDurationMilliseconds, actualDelta, petsToUpdate.Count);
         }
 
         // Random ball throw timing
@@ -1234,10 +1310,19 @@ namespace VSPets.Services
             _randomThrowCheckAccumulator = 0;
             _interactionCheckAccumulator = 0;
             _breathingUpdateAccumulator = 0;
+            ResetPerformanceMetrics();
 
             ApplyUpdateQualityInterval();
         }
     }
+
+    public readonly record struct PetManagerPerformanceSnapshot(
+        long FrameCount,
+        double AverageFrameDurationMilliseconds,
+        double MaxFrameDurationMilliseconds,
+        double AverageSimulationDeltaMilliseconds,
+        int LastPetCount,
+        string QualityLevel);
 
     /// <summary>
     /// Event arguments for pet events.

@@ -46,6 +46,10 @@ namespace VSPets.Pets
             ];
         }
 
+        public override double TransitionDurationSeconds => 0.16;
+
+        public override double TransitionIntensity => 1.0;
+
         protected override string GenerateDefaultName()
         {
             return DogNames[NameRandom.Next(DogNames.Length)];

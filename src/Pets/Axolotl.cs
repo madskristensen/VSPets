@@ -29,6 +29,10 @@ namespace VSPets.Pets
         /// </summary>
         public override PetSpeed NaturalSpeed => PetSpeed.Slow;
 
+        public override double TransitionDurationSeconds => 0.23;
+
+        public override double TransitionIntensity => 0.72;
+
         public override bool FacesLeftByDefault => false; // Axolotl art faces right
 
         public override PetColor[] GetPossibleColors()

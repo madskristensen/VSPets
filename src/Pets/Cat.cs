@@ -48,6 +48,10 @@ namespace VSPets.Pets
             return CatNames[NameRandom.Next(CatNames.Length)];
         }
 
+        public override double TransitionDurationSeconds => 0.14;
+
+        public override double TransitionIntensity => 1.15;
+
         /// <summary>
         /// Creates a random cat with a random color.
         /// </summary>
