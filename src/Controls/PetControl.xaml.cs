@@ -134,6 +134,33 @@ namespace VSPets.Controls
             _breathingTransform.ScaleY = scale;
         }
 
+        private void RunOnMainThread(Action action)
+        {
+            if (action == null)
+            {
+                return;
+            }
+
+            if (ThreadHelper.CheckAccess())
+            {
+                action();
+                return;
+            }
+
+            ThreadHelper.JoinableTaskFactory.Run(async () =>
+            {
+                try
+                {
+                    await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                    action();
+                }
+                catch (Exception ex)
+                {
+                    await ex.LogAsync();
+                }
+            });
+        }
+
         private void OnPetFrameChanged(object sender, PetFrameChangedEventArgs e)
         {
             // Update display - central timer usually handles this, but sync if needed
@@ -143,7 +170,7 @@ namespace VSPets.Controls
             }
             else
             {
-                Dispatcher.BeginInvoke(new Action(UpdateDisplay), DispatcherPriority.Background);
+                RunOnMainThread(UpdateDisplay);
             }
         }
 
@@ -391,27 +418,25 @@ namespace VSPets.Controls
 
         private void OnPetStateChanged(object sender, PetStateChangedEventArgs e)
         {
-            // Use BeginInvoke to avoid blocking if not already on UI thread
             if (Dispatcher.CheckAccess())
             {
                 UpdateSprite();
             }
             else
             {
-                Dispatcher.BeginInvoke(new Action(UpdateSprite));
+                RunOnMainThread(UpdateSprite);
             }
         }
 
         private void OnPetSpeech(object sender, PetSpeechEventArgs e)
         {
-            // Use BeginInvoke to avoid blocking if not already on UI thread
             if (Dispatcher.CheckAccess())
             {
                 ShowSpeechBubble(e.Message, e.DurationMs);
             }
             else
             {
-                Dispatcher.BeginInvoke(new Action(() => ShowSpeechBubble(e.Message, e.DurationMs)));
+                RunOnMainThread(() => ShowSpeechBubble(e.Message, e.DurationMs));
             }
         }
 
@@ -597,25 +622,41 @@ namespace VSPets.Controls
             dialog.ShowDialog();
         }
 
-        private async void OnRemoveClick(object sender, RoutedEventArgs e)
+        private void OnRemoveClick(object sender, RoutedEventArgs e)
         {
-            if (_pet == null) return;
+            ThreadHelper.JoinableTaskFactory.Run(RemovePetFromMenuAsync);
+        }
+
+        private async Task RemovePetFromMenuAsync()
+        {
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+
+            if (_pet == null)
+            {
+                return;
+            }
 
             // Show goodbye message
             ShowSpeechBubble("Bye bye! 👋", 1000);
 
             // Wait a moment for the message to show
-            await System.Threading.Tasks.Task.Delay(500);
+            await Task.Delay(500);
 
             // Remove the pet via PetManager
             await Services.PetManager.Instance.RemovePetAsync(_pet.Id);
         }
 
-        private async void OnAddPetClick(object sender, RoutedEventArgs e)
+        private void OnAddPetClick(object sender, RoutedEventArgs e)
         {
-            // Add a pet via the selection dialog
+            ThreadHelper.JoinableTaskFactory.Run(AddPetFromMenuAsync);
+        }
+
+        private async Task AddPetFromMenuAsync()
+        {
             try
             {
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+
                 var dialog = new PetSelectionDialog();
 
                 if (dialog.ShowModal() == true)

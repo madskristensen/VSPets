@@ -134,8 +134,9 @@ namespace VSPets
                 Point topLeft = _statusBarPanel.PointToScreen(new Point(0, 0));
                 return new Rect(topLeft.X, topLeft.Y, _statusBarPanel.ActualWidth, _statusBarPanel.ActualHeight);
             }
-            catch
+            catch (Exception ex)
             {
+                await ex.LogAsync();
                 return Rect.Empty;
             }
         }

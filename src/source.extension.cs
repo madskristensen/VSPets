@@ -14,7 +14,7 @@ namespace VSPets
         public const string Language = "en-US";
         public const string Version = "1.0";
         public const string Author = "Mads Kristensen";
-        public const string Tags = "fun, pets, cat, dog, fox, clippyy";
+        public const string Tags = "fun, pets, cat, dog, fox, clippy";
         public const bool IsPreview = false;
     }
 }

@@ -151,16 +151,24 @@ namespace VSPets
                         }).ToList();
 
                         // Use synchronous save with timeout to ensure data is persisted before VS exits
-                        using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
+                        var saveCompleted = JoinableTaskFactory.Run(async () =>
                         {
-                            try
+                            Task saveTask = PetPersistenceService.SavePetsAsync(petDataList);
+                            Task timeoutTask = Task.Delay(TimeSpan.FromSeconds(3));
+                            Task completedTask = await Task.WhenAny(saveTask, timeoutTask);
+
+                            if (completedTask != saveTask)
                             {
-                                JoinableTaskFactory.Run(() => PetPersistenceService.SavePetsAsync(petDataList));
+                                return false;
                             }
-                            catch (OperationCanceledException ex)
-                            {
-                                ex.Log();
-                            }
+
+                            await saveTask;
+                            return true;
+                        });
+
+                        if (!saveCompleted)
+                        {
+                            new TimeoutException("Timed out while saving pet state during package disposal.").Log();
                         }
                     }
                 }

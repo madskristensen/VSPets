@@ -150,7 +150,7 @@ public class BasePetTests
 
         pet.Update(0.1, 500.0);
 
-        Assert.IsTrue(pet.X > 100.0, "Walking pet should move in its direction.");
+        Assert.IsGreaterThan(100.0, pet.X, "Walking pet should move in its direction.");
     }
 
     [TestMethod]
@@ -163,7 +163,7 @@ public class BasePetTests
 
         pet.Update(0.1, 500.0);
 
-        Assert.IsTrue(pet.X > 100.0, "Running pet should move in its direction.");
+        Assert.IsGreaterThan(100.0, pet.X, "Running pet should move in its direction.");
     }
 
     [TestMethod]
@@ -182,7 +182,7 @@ public class BasePetTests
         walker.Update(0.1, 500.0);
         runner.Update(0.1, 500.0);
 
-        Assert.IsTrue(runner.X > walker.X, "Running should be faster than walking.");
+        Assert.IsGreaterThan(walker.X, runner.X, "Running should be faster than walking.");
     }
 
     [TestMethod]
@@ -206,7 +206,7 @@ public class BasePetTests
 
         pet.Update(0.1, 500.0);
 
-        Assert.IsTrue(pet.X < 100.0, "Walking left should decrease X.");
+        Assert.IsLessThan(100.0, pet.X, "Walking left should decrease X.");
     }
 
     [TestMethod]
@@ -413,6 +413,6 @@ public class BasePetTests
 
         string[] behaviors = pet.GetPossibleBehaviors();
 
-        Assert.IsTrue(behaviors.Length > 0);
+        Assert.IsNotEmpty(behaviors);
     }
 }

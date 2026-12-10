@@ -37,7 +37,7 @@ namespace VSPets.Animation
 
         // Reusable frozen Brush/Pen caches — these objects are immutable once frozen.
         // Use ConcurrentDictionary because sprites are rendered on background threads
-        // (see PreWarmCacheAsync / PreRenderFrameAsync) and unsynchronized access to
+        // (see PreWarmCache / PreRenderFrame) and unsynchronized access to
         // a plain Dictionary can corrupt its buckets and cause FindEntry to hang.
         private readonly ConcurrentDictionary<Color, Brush> _brushCache = new();
         private readonly ConcurrentDictionary<(Color color, double thickness), Pen> _penCache = new();
@@ -242,12 +242,12 @@ namespace VSPets.Animation
         /// <param name="petType">The pet type to pre-render.</param>
         /// <param name="color">The pet color.</param>
         /// <param name="size">The sprite size.</param>
-        public void PreWarmCacheAsync(PetType petType, PetColor color, int size)
+        public void PreWarmCache(PetType petType, PetColor color, int size)
         {
             // Pre-render common states in background
             PetState[] statesToPreRender = [PetState.Idle, PetState.Walking, PetState.Running, PetState.Happy];
 
-            Task.Run(() =>
+            _ = Task.Run(() =>
             {
                 foreach (PetState state in statesToPreRender)
                 {
@@ -291,7 +291,7 @@ namespace VSPets.Animation
         /// Pre-renders a specific sprite frame in the background and caches it.
         /// Returns immediately; the sprite will be available on next RenderFrame call.
         /// </summary>
-        public void PreRenderFrameAsync(PetType petType, PetColor color, PetState state, int frame, int size)
+        public void PreRenderFrame(PetType petType, PetColor color, PetState state, int frame, int size)
         {
             var key = $"{petType}_{color}_{state}_{frame}_{size}";
 

@@ -27,22 +27,24 @@ jobs:
       Solution: VSPets.slnx
       TestProject: test\VSPets.Test\VSPets.Test.csproj
       TestResultsDirectory: ${{ github.workspace }}\TestResults
+      MinimumLineCoverage: 0.20
+      MinimumBranchCoverage: 0.13
       VsixManifestPath: src\source.extension.vsixmanifest
       VsixManifestSourcePath: src\source.extension.cs
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: Setup MSBuild
       uses: microsoft/setup-msbuild@v3
 
     - name: Setup .NET
-      uses: actions/setup-dotnet@v5
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 9.0.x
 
     - name: Cache NuGet packages
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
         key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.slnx', '**/*.sln', '**/*.csproj', '**/packages.config', '**/packages.lock.json', '**/nuget.config') }}
@@ -60,9 +62,10 @@ jobs:
       run: msbuild ${{ env.Solution }} /v:m /t:Restore /p:Configuration=${{ env.Configuration }}
 
     - name: Build
-      run: msbuild ${{ env.Solution }} /v:m /m /p:Configuration=${{ env.Configuration }} /p:DeployExtension=${{ env.DeployExtension }}
+      run: msbuild ${{ env.Solution }} /v:m /m /warnaserror /p:Configuration=${{ env.Configuration }} /p:DeployExtension=${{ env.DeployExtension }}
 
     - name: Run tests
+      timeout-minutes: 10
       run: >
         dotnet test ${{ env.TestProject }}
         --configuration ${{ env.Configuration }}
@@ -71,6 +74,7 @@ jobs:
         --verbosity normal
         --results-directory "${{ env.TestResultsDirectory }}"
         --logger "trx;LogFileName=test-results.trx"
+        --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type none
         --collect "Code Coverage;Format=Cobertura"
 
     - name: Report test results
@@ -94,7 +98,28 @@ jobs:
 
         [xml]$coverage = Get-Content $coverageFile.FullName
         $lineCoverage = [double]$coverage.coverage.'line-rate'
+        $branchCoverage = [double]$coverage.coverage.'branch-rate'
         "Code coverage: **$($lineCoverage.ToString('P2'))**" >> $env:GITHUB_STEP_SUMMARY
+        "Branch coverage: **$($branchCoverage.ToString('P2'))**" >> $env:GITHUB_STEP_SUMMARY
+
+        if ($lineCoverage -lt [double]"${{ env.MinimumLineCoverage }}") {
+          throw "Line coverage $lineCoverage is below the required ${{ env.MinimumLineCoverage }}."
+        }
+
+        if ($branchCoverage -lt [double]"${{ env.MinimumBranchCoverage }}") {
+          throw "Branch coverage $branchCoverage is below the required ${{ env.MinimumBranchCoverage }}."
+        }
+
+    - name: Upload test results
+      uses: actions/upload-artifact@v7
+      if: ${{ !cancelled() }}
+      with:
+        name: test-results
+        path: |
+          TestResults\**\*.trx
+          TestResults\**\Sequence_*.xml
+        if-no-files-found: error
+        retention-days: 14
 
     - name: Upload artifact
       uses: actions/upload-artifact@v7
@@ -109,9 +134,10 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+      id-token: write
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
@@ -131,7 +157,7 @@ jobs:
         with:
           extension-file: '${{ github.event.repository.name }}.vsix'
           publish-manifest-file: 'vs-publish.json'
-          personal-access-code: ${{ secrets.VS_PUBLISHER_ACCESS_TOKEN }}
+          oidc: true
 
       - name: Tag and release
         if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]') }}

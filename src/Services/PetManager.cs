@@ -214,7 +214,7 @@ namespace VSPets.Services
 
             // Pre-warm sprite cache in background to avoid rendering stutters
             // This renders common animation frames off the UI thread
-            ProceduralSpriteRenderer.Instance.PreWarmCacheAsync(pet.PetType, pet.Color, (int)pet.Size);
+            ProceduralSpriteRenderer.Instance.PreWarmCache(pet.PetType, pet.Color, (int)pet.Size);
 
             // Set custom name if provided
             if (!string.IsNullOrWhiteSpace(name))
@@ -660,8 +660,16 @@ namespace VSPets.Services
 
                     // Fire and forget the ball throw (with error logging)
                     _ = ThrowBallAsync(throwX, thrower.Id).ContinueWith(
-                        t => t.Exception.Log(),
-                        TaskContinuationOptions.OnlyOnFaulted);
+                        task =>
+                        {
+                            if (task.Exception != null)
+                            {
+                                task.Exception.GetBaseException().Log();
+                            }
+                        },
+                        CancellationToken.None,
+                        TaskContinuationOptions.OnlyOnFaulted,
+                        TaskScheduler.Default);
                     _timeSinceLastBallThrow = 0;
 
                     // Show the thrower being playful

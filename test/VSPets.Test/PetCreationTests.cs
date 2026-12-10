@@ -100,7 +100,7 @@ public class PetCreationTests
 
         PetColor[] colors = cat.GetPossibleColors();
 
-        Assert.IsTrue(colors.Length > 0);
+        Assert.IsNotEmpty(colors);
     }
 
     [TestMethod]

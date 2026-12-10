@@ -25,11 +25,6 @@ namespace VSPets
         public const int VSPetsMenu = 0x0001;
         public const int VSPetsMenuGroup = 0x0002;
         public const int AddPetCommand = 0x0100;
-        public const int AddCatCommand = 0x0110;
-        public const int AddDogCommand = 0x0120;
-        public const int AddFoxCommand = 0x0130;
-        public const int AddClippyCommand = 0x0140;
-        public const int AddRubberDuckCommand = 0x0150;
         public const int RemoveAllPetsCommand = 0x0200;
         public const int TogglePetsVisibilityCommand = 0x0300;
     }

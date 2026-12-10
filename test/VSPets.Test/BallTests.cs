@@ -27,7 +27,7 @@ public class BallTests
     {
         var ball = new Ball(100.0, throwRight: true);
 
-        Assert.IsTrue(ball.Velocity > 0, "Velocity should be positive when throwing right.");
+        Assert.IsGreaterThan(0, ball.Velocity, "Velocity should be positive when throwing right.");
     }
 
     [TestMethod]
@@ -35,7 +35,7 @@ public class BallTests
     {
         var ball = new Ball(100.0, throwRight: false);
 
-        Assert.IsTrue(ball.Velocity < 0, "Velocity should be negative when throwing left.");
+        Assert.IsLessThan(0, ball.Velocity, "Velocity should be negative when throwing left.");
     }
 
     [TestMethod]
@@ -46,7 +46,7 @@ public class BallTests
 
         ball.Update(0.1, 500.0);
 
-        Assert.IsTrue(ball.X > initialX, "Ball should move right when velocity is positive.");
+        Assert.IsGreaterThan(initialX, ball.X, "Ball should move right when velocity is positive.");
     }
 
     [TestMethod]
@@ -57,7 +57,7 @@ public class BallTests
 
         ball.Update(0.1, 500.0);
 
-        Assert.IsTrue(Math.Abs(ball.Velocity) < Math.Abs(initialVelocity),
+        Assert.IsLessThan(Math.Abs(initialVelocity), Math.Abs(ball.Velocity),
             "Friction should reduce velocity magnitude.");
     }
 
@@ -72,7 +72,7 @@ public class BallTests
             ball.Update(0.1, 500.0);
         }
 
-        Assert.IsTrue(ball.X >= 0, "Ball should not go below 0 after bouncing.");
+        Assert.IsGreaterThanOrEqualTo(0, ball.X, "Ball should not go below 0 after bouncing.");
     }
 
     [TestMethod]
@@ -87,7 +87,7 @@ public class BallTests
             ball.Update(0.1, canvasWidth);
         }
 
-        Assert.IsTrue(ball.X <= canvasWidth - ball.Size,
+        Assert.IsLessThanOrEqualTo(canvasWidth - ball.Size, ball.X,
             "Ball should not exceed canvas width minus ball size.");
     }
 

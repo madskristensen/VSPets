@@ -8,7 +8,7 @@
     <License>Resources\LICENSE.txt</License>
     <Icon>Resources\Icon.png</Icon>
     <PreviewImage>Resources\Icon.png</PreviewImage>
-    <Tags>fun, pets, cat, dog, fox, clippyy</Tags>
+    <Tags>fun, pets, cat, dog, fox, clippy</Tags>
   </Metadata>
   <Installation>
     <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,)">

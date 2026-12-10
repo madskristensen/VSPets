@@ -66,11 +66,6 @@
       <IDSymbol name="VSPetsMenu" value="0x0001" />
       <IDSymbol name="VSPetsMenuGroup" value="0x0002" />
       <IDSymbol name="AddPetCommand" value="0x0100" />
-      <IDSymbol name="AddCatCommand" value="0x0110" />
-      <IDSymbol name="AddDogCommand" value="0x0120" />
-      <IDSymbol name="AddFoxCommand" value="0x0130" />
-      <IDSymbol name="AddClippyCommand" value="0x0140" />
-      <IDSymbol name="AddRubberDuckCommand" value="0x0150" />
       <IDSymbol name="RemoveAllPetsCommand" value="0x0200" />
       <IDSymbol name="TogglePetsVisibilityCommand" value="0x0300" />
     </GuidSymbol>
