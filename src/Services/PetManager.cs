@@ -196,7 +196,7 @@ namespace VSPets.Services
         /// <summary>
         /// Adds a new pet to the status bar.
         /// </summary>
-        public async Task<IPet> AddPetAsync(PetType petType, PetColor? color = null, string name = null)
+        public async Task<IPet> AddPetAsync(PetType petType, PetColor? color = null, string name = null, PetSize? size = null)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
@@ -220,6 +220,13 @@ namespace VSPets.Services
             if (!string.IsNullOrWhiteSpace(name))
             {
                 pet.Name = name;
+            }
+
+            if (size.HasValue)
+            {
+                pet.Size = Enum.IsDefined(typeof(PetSize), size.Value)
+                    ? size.Value
+                    : PetSize.Small;
             }
 
             // Create the control
@@ -973,7 +980,8 @@ namespace VSPets.Services
                 {
                     PetType = p.PetType,
                     Color = p.Color,
-                    Name = p.Name
+                    Name = p.Name,
+                    Size = p.Size
                 }).ToList();
             }
             finally
@@ -1034,7 +1042,7 @@ namespace VSPets.Services
                 for (var i = 0; i < _hiddenPetsData.Count; i++)
                 {
                     PetData petData = _hiddenPetsData[i];
-                    await AddPetAsync(petData.PetType, petData.Color, petData.Name);
+                    await AddPetAsync(petData.PetType, petData.Color, petData.Name, petData.Size);
 
                     // Small delay between spawns to avoid overlap
                     if (i < _hiddenPetsData.Count - 1)

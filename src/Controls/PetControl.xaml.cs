@@ -559,13 +559,15 @@ namespace VSPets.Controls
             {
                 Title = "Rename Pet",
                 Width = 300,
-                Height = 130,
+                Height = 150,
                 WindowStartupLocation = WindowStartupLocation.CenterScreen,
                 ResizeMode = ResizeMode.NoResize,
-                WindowStyle = WindowStyle.ToolWindow
+                WindowStyle = WindowStyle.ToolWindow,
+                UseLayoutRounding = true,
+                SnapsToDevicePixels = true
             };
 
-            var stackPanel = new StackPanel { Margin = new Thickness(10) };
+            var stackPanel = new StackPanel { Margin = new Thickness(12) };
             var label = new TextBlock
             {
                 Text = $"Enter a new name for {_pet.Name}:",
@@ -581,7 +583,8 @@ namespace VSPets.Controls
             var buttonPanel = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Right
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 4, 0, 0)
             };
             var okButton = new Button
             {

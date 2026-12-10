@@ -66,7 +66,7 @@ namespace VSPets
                         // Stagger pet spawns to avoid overlap
                         foreach (PetData petData in savedPets)
                         {
-                            await PetManager.Instance.AddPetAsync(petData.PetType, petData.Color, petData.Name);
+                            await PetManager.Instance.AddPetAsync(petData.PetType, petData.Color, petData.Name, petData.Size);
 
                             // Wait before spawning next pet (except for the last one)
                             if (petData != savedPets.Last())
