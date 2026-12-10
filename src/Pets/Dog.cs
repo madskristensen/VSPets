@@ -50,6 +50,14 @@ namespace VSPets.Pets
 
         public override double TransitionIntensity => 1.0;
 
+        public override double IdleBobAmplitudePixels => 1.0;
+
+        public override double IdleBobCyclesPerSecond => 0.7;
+
+        public override double IdleTiltAmplitudeDegrees => 1.4;
+
+        public override double IdleTiltCyclesPerSecond => 0.45;
+
         protected override string GenerateDefaultName()
         {
             return DogNames[NameRandom.Next(DogNames.Length)];

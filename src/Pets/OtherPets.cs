@@ -31,6 +31,14 @@ namespace VSPets.Pets
 
         public override double TransitionIntensity => 1.2;
 
+        public override double IdleBobAmplitudePixels => 1.25;
+
+        public override double IdleBobCyclesPerSecond => 1.0;
+
+        public override double IdleTiltAmplitudeDegrees => 2.0;
+
+        public override double IdleTiltCyclesPerSecond => 0.65;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -88,6 +96,14 @@ namespace VSPets.Pets
         public override double TransitionDurationSeconds => 0.17;
 
         public override double TransitionIntensity => 1.05;
+
+        public override double IdleBobAmplitudePixels => 0.85;
+
+        public override double IdleBobCyclesPerSecond => 0.75;
+
+        public override double IdleTiltAmplitudeDegrees => 1.9;
+
+        public override double IdleTiltCyclesPerSecond => 0.8;
 
         public override PetColor[] GetPossibleColors()
         {
@@ -168,6 +184,14 @@ namespace VSPets.Pets
 
         public override double TransitionIntensity => 0.8;
 
+        public override double IdleBobAmplitudePixels => 0.7;
+
+        public override double IdleBobCyclesPerSecond => 0.45;
+
+        public override double IdleTiltAmplitudeDegrees => 1.1;
+
+        public override double IdleTiltCyclesPerSecond => 0.3;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -239,6 +263,14 @@ namespace VSPets.Pets
 
         public override double TransitionIntensity => 0.55;
 
+        public override double IdleBobAmplitudePixels => 0.35;
+
+        public override double IdleBobCyclesPerSecond => 0.25;
+
+        public override double IdleTiltAmplitudeDegrees => 0.5;
+
+        public override double IdleTiltCyclesPerSecond => 0.16;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -296,6 +328,14 @@ namespace VSPets.Pets
 
         public override double TransitionIntensity => 1.25;
 
+        public override double IdleBobAmplitudePixels => 1.45;
+
+        public override double IdleBobCyclesPerSecond => 1.15;
+
+        public override double IdleTiltAmplitudeDegrees => 2.2;
+
+        public override double IdleTiltCyclesPerSecond => 0.72;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -351,6 +391,14 @@ namespace VSPets.Pets
 
         public override double TransitionIntensity => 0.9;
 
+        public override double IdleBobAmplitudePixels => 0.95;
+
+        public override double IdleBobCyclesPerSecond => 0.65;
+
+        public override double IdleTiltAmplitudeDegrees => 1.5;
+
+        public override double IdleTiltCyclesPerSecond => 0.48;
+
         public override PetColor[] GetPossibleColors()
         {
             return
@@ -401,6 +449,14 @@ namespace VSPets.Pets
         public override double TransitionDurationSeconds => 0.15;
 
         public override double TransitionIntensity => 1.1;
+
+        public override double IdleBobAmplitudePixels => 1.15;
+
+        public override double IdleBobCyclesPerSecond => 0.85;
+
+        public override double IdleTiltAmplitudeDegrees => 1.8;
+
+        public override double IdleTiltCyclesPerSecond => 0.58;
 
         /// <summary>
         /// Wolf sprite faces left by default.
@@ -463,6 +519,14 @@ namespace VSPets.Pets
         public override double TransitionDurationSeconds => 0.10;
 
         public override double TransitionIntensity => 1.35;
+
+        public override double IdleBobAmplitudePixels => 1.35;
+
+        public override double IdleBobCyclesPerSecond => 1.05;
+
+        public override double IdleTiltAmplitudeDegrees => 2.1;
+
+        public override double IdleTiltCyclesPerSecond => 0.68;
 
         public override PetColor[] GetPossibleColors()
         {

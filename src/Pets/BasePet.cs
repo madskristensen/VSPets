@@ -21,6 +21,8 @@ namespace VSPets.Pets
 
         // Idle animation state
         private double _breathingPhase;
+        private double _idleMotionPhase;
+        private readonly double _idleMotionPhaseOffset;
         private double _nextBehaviorTime;
         private bool _isDoingBehavior;
         private string _currentBehavior;
@@ -157,6 +159,36 @@ namespace VSPets.Pets
         public double BreathingScale { get; private set; } = 1.0;
 
         /// <summary>
+        /// Vertical bob offset for idle micro-motion.
+        /// </summary>
+        public double IdleBobOffset { get; private set; }
+
+        /// <summary>
+        /// Tilt angle in degrees for idle micro-motion.
+        /// </summary>
+        public double IdleTiltDegrees { get; private set; }
+
+        /// <summary>
+        /// Idle bob amplitude in pixels.
+        /// </summary>
+        public virtual double IdleBobAmplitudePixels => 1.0;
+
+        /// <summary>
+        /// Idle bob cadence in cycles per second.
+        /// </summary>
+        public virtual double IdleBobCyclesPerSecond => 0.55;
+
+        /// <summary>
+        /// Idle tilt amplitude in degrees.
+        /// </summary>
+        public virtual double IdleTiltAmplitudeDegrees => 1.5;
+
+        /// <summary>
+        /// Idle tilt cadence in cycles per second.
+        /// </summary>
+        public virtual double IdleTiltCyclesPerSecond => 0.35;
+
+        /// <summary>
         /// Current behavior being performed (null if none).
         /// </summary>
         public string CurrentBehavior => _currentBehavior;
@@ -198,6 +230,7 @@ namespace VSPets.Pets
             _speedVariation = 0.8 + _random.NextDouble() * 0.4;       // 0.8 to 1.2
             _stateTimeVariation = 0.7 + _random.NextDouble() * 0.6;   // 0.7 to 1.3
             _exitChanceVariation = 0.15 + _random.NextDouble() * 0.3; // 0.15 to 0.45 exit probability
+            _idleMotionPhaseOffset = _random.NextDouble() * Math.PI * 2;
 
             SetState(PetState.Idle);
         }
@@ -270,6 +303,8 @@ namespace VSPets.Pets
             else
             {
                 BreathingScale = 1.0;
+                IdleBobOffset = 0;
+                IdleTiltDegrees = 0;
             }
         }
 
@@ -312,6 +347,26 @@ namespace VSPets.Pets
             {
                 BreathingScale = 1.0;
             }
+
+            UpdateIdleMicroMotion(deltaTime);
+        }
+
+        private void UpdateIdleMicroMotion(double deltaTime)
+        {
+            if (_currentState != PetState.Idle && _currentState != PetState.Sleeping)
+            {
+                IdleBobOffset = 0;
+                IdleTiltDegrees = 0;
+                return;
+            }
+
+            _idleMotionPhase += deltaTime;
+            var bobPhase = (_idleMotionPhase * IdleBobCyclesPerSecond * 2 * Math.PI) + _idleMotionPhaseOffset;
+            var tiltPhase = (_idleMotionPhase * IdleTiltCyclesPerSecond * 2 * Math.PI) + (_idleMotionPhaseOffset * 0.7);
+            var behaviorDampening = _isDoingBehavior ? 0.6 : 1.0;
+
+            IdleBobOffset = Math.Sin(bobPhase) * IdleBobAmplitudePixels * behaviorDampening;
+            IdleTiltDegrees = Math.Sin(tiltPhase) * IdleTiltAmplitudeDegrees * behaviorDampening;
         }
 
         private void UpdateStateTransition(double deltaTime)

@@ -151,13 +151,21 @@ jobs:
         with:
           vsix-file: ${{ github.event.repository.name }}.vsix
 
-      - name: Publish extension to Marketplace
-        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]') }}
+      - name: Publish extension to Marketplace (OIDC)
+        if: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')) && secrets.VS_MARKETPLACE_TOKEN == '' }}
         uses: madskristensen/publish-marketplace@v2
         with:
           extension-file: '${{ github.event.repository.name }}.vsix'
           publish-manifest-file: 'vs-publish.json'
           oidc: true
+
+      - name: Publish extension to Marketplace (PAT fallback)
+        if: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')) && secrets.VS_MARKETPLACE_TOKEN != '' }}
+        uses: madskristensen/publish-marketplace@v2
+        with:
+          extension-file: '${{ github.event.repository.name }}.vsix'
+          publish-manifest-file: 'vs-publish.json'
+          personal-access-code: '${{ secrets.VS_MARKETPLACE_TOKEN }}'
 
       - name: Tag and release
         if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]') }}

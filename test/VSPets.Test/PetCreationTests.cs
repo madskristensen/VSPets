@@ -231,6 +231,22 @@ public class PetCreationTests
     }
 
     [TestMethod]
+    public void IdleMicroMotionProfiles_FastAndSlowSpecies_AreDistinct()
+    {
+        var bird = new Bird();
+        var turtle = new Turtle();
+        var fish = new Fish();
+        var tiger = new Tiger();
+
+        Assert.IsGreaterThan(turtle.IdleBobAmplitudePixels, bird.IdleBobAmplitudePixels,
+            "Bird should have a larger idle bob amplitude than turtle.");
+        Assert.IsGreaterThan(turtle.IdleBobCyclesPerSecond, bird.IdleBobCyclesPerSecond,
+            "Bird should bob faster than turtle.");
+        Assert.IsGreaterThan(fish.IdleTiltAmplitudeDegrees, tiger.IdleTiltAmplitudeDegrees,
+            "Tiger should tilt more than fish during idle micro-motion.");
+    }
+
+    [TestMethod]
     public void PetData_PropertiesRoundTrip()
     {
         var data = new PetData

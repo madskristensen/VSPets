@@ -33,6 +33,30 @@ public class BasePetTests
     }
 
     [TestMethod]
+    public void Update_IdleState_UpdatesIdleMicroMotion()
+    {
+        Cat pet = CreateCat();
+
+        pet.Update(0.1, 500.0);
+
+        Assert.AreNotEqual(0.0, pet.IdleBobOffset, 0.0001);
+        Assert.AreNotEqual(0.0, pet.IdleTiltDegrees, 0.0001);
+    }
+
+    [TestMethod]
+    public void Update_WalkingState_ResetsIdleMicroMotion()
+    {
+        Cat pet = CreateCat();
+        pet.Update(0.1, 500.0);
+        pet.SetState(PetState.Walking);
+
+        pet.Update(0.1, 500.0);
+
+        Assert.AreEqual(0.0, pet.IdleBobOffset, 0.0001);
+        Assert.AreEqual(0.0, pet.IdleTiltDegrees, 0.0001);
+    }
+
+    [TestMethod]
     public void NewPet_HasNonEmptyName()
     {
         Cat pet = CreateCat();

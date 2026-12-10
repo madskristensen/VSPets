@@ -37,6 +37,14 @@ namespace VSPets.Pets
 
         public override double TransitionIntensity => 1.18;
 
+        public override double IdleBobAmplitudePixels => 1.3;
+
+        public override double IdleBobCyclesPerSecond => 0.95;
+
+        public override double IdleTiltAmplitudeDegrees => 2.0;
+
+        public override double IdleTiltCyclesPerSecond => 0.6;
+
         public override PetColor[] GetPossibleColors()
         {
             return

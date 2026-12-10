@@ -25,6 +25,8 @@ namespace VSPets.Controls
         private readonly ScaleTransform _breathingTransform;
         private readonly ScaleTransform _transitionTransform;
         private readonly ScaleTransform _flipTransform;
+        private readonly RotateTransform _idleTiltTransform;
+        private readonly TranslateTransform _idleBobTransform;
         private readonly Effect _defaultSpeechBubbleEffect;
         private bool _isDisposed;
 
@@ -88,6 +90,8 @@ namespace VSPets.Controls
             _flipTransform = new ScaleTransform(1.0, 1.0);
             _transitionTransform = new ScaleTransform(1.0, 1.0);
             _breathingTransform = new ScaleTransform(1.0, 1.0);
+            _idleTiltTransform = new RotateTransform(0);
+            _idleBobTransform = new TranslateTransform(0, 0);
 
             ApplyStandardTransforms();
             PetSprite.RenderTransformOrigin = new Point(0.5, 0.5); // Scale from center for proper flipping
@@ -131,6 +135,7 @@ namespace VSPets.Controls
             _breathingTransform.ScaleX = scale;
             _breathingTransform.ScaleY = scale;
 
+            UpdateIdleMicroMotionTransforms();
             UpdateTransitionScale();
         }
 
@@ -140,7 +145,22 @@ namespace VSPets.Controls
             transformGroup.Children.Add(_flipTransform);
             transformGroup.Children.Add(_transitionTransform);
             transformGroup.Children.Add(_breathingTransform);
+            transformGroup.Children.Add(_idleTiltTransform);
+            transformGroup.Children.Add(_idleBobTransform);
             PetSprite.RenderTransform = transformGroup;
+        }
+
+        private void UpdateIdleMicroMotionTransforms()
+        {
+            if (_basePet == null)
+            {
+                _idleTiltTransform.Angle = 0;
+                _idleBobTransform.Y = 0;
+                return;
+            }
+
+            _idleTiltTransform.Angle = _basePet.IdleTiltDegrees;
+            _idleBobTransform.Y = _basePet.IdleBobOffset;
         }
 
         private void UpdateTransitionScale()
@@ -281,7 +301,7 @@ namespace VSPets.Controls
             var translateTransform = new TranslateTransform();
             PetSprite.RenderTransform = new TransformGroup
             {
-                Children = { _flipTransform, _transitionTransform, _breathingTransform, translateTransform }
+                Children = { _flipTransform, _transitionTransform, _breathingTransform, _idleTiltTransform, _idleBobTransform, translateTransform }
             };
 
             // Use animation Completed event instead of DispatcherTimer
@@ -324,7 +344,7 @@ namespace VSPets.Controls
             var rotateTransform = new RotateTransform();
             PetSprite.RenderTransform = new TransformGroup
             {
-                Children = { _flipTransform, _transitionTransform, _breathingTransform, rotateTransform }
+                Children = { _flipTransform, _transitionTransform, _breathingTransform, _idleTiltTransform, _idleBobTransform, rotateTransform }
             };
 
             // Use animation Completed event instead of DispatcherTimer

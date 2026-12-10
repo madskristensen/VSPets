@@ -33,6 +33,14 @@ namespace VSPets.Pets
 
         public override double TransitionIntensity => 0.72;
 
+        public override double IdleBobAmplitudePixels => 0.75;
+
+        public override double IdleBobCyclesPerSecond => 0.42;
+
+        public override double IdleTiltAmplitudeDegrees => 0.9;
+
+        public override double IdleTiltCyclesPerSecond => 0.28;
+
         public override bool FacesLeftByDefault => false; // Axolotl art faces right
 
         public override PetColor[] GetPossibleColors()

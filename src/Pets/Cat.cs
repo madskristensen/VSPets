@@ -52,6 +52,14 @@ namespace VSPets.Pets
 
         public override double TransitionIntensity => 1.15;
 
+        public override double IdleBobAmplitudePixels => 1.2;
+
+        public override double IdleBobCyclesPerSecond => 0.9;
+
+        public override double IdleTiltAmplitudeDegrees => 1.8;
+
+        public override double IdleTiltCyclesPerSecond => 0.55;
+
         /// <summary>
         /// Creates a random cat with a random color.
         /// </summary>
